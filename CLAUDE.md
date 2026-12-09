@@ -12,6 +12,8 @@
 - Producción: scripts 001-003 aplicados en MyBusiness2024 el 2026-12-09 (pruebas en SILHD_DEV).
 - Pólizas (`F:\SIL\APLICACIONES LOARCA\SILPolizas_VB`, vincula `F:\SIL\APLICACIONES LOARCA\SIL-Help-Desk\src\HelpDesk`) asigna al arrancar `HDDb.CadenaConexion`, `HDCorreo.Enviador` (CorreoSMTP.EnviarHtml) y `HDReportePDF.Logo`. El proyecto independiente no envía correo.
 - Correo y PDF del ticket: solo seguimiento `VisibleCliente = 1`; nunca notas internas, precios ni horas de cobro.
+- 007: póliza formal en PDF (`HDPolizaDocumento`, tabla `SIL_HD_PolizaDocumento`, folio `POL-AAAA-0001`; único documento con precio) y estado de cuenta (`HDEstadoCuenta`, tiempo aplicado = `MinutosCobro`, gráfico SVG). Textos por omisión en `SIL_HD_Config` claves `Poliza*`; IMAP en `Imap*`.
+- Correo saliente: perfil predeterminado de `dbo.SIL_ConfigSMTP` (pólizas, MailKit, contraseña DPAPI) vía `HDCorreo.Enviador`; la pantalla de configuración es `frmConfigSMTP` de pólizas vía `HDCorreo.AbrirConfiguracion`.
 - Excepciones autorizadas a "no tocar tablas nativas" (solo INSERT/UPDATE de filas, nunca esquema, con respaldo `SIL_HD_Resp_<tabla>_AAAAMMDD` antes):
   - 004: línea `POLIZAS` en `dbo.lineas` y artículos `POL10H`/`POL20H` en `dbo.prods` (la póliza es un artículo de MyBusiness).
   - 005: botón "Póliza SIL" en la forma `CLIENTES` de `dbo.formasdelta` (una copia por base; no afecta otras bases).

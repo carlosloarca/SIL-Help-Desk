@@ -24,6 +24,32 @@ Namespace HelpDesk
 
         Public Property Enviador As HDEnviadorCorreo
 
+        ''' <summary>Abre la configuración del correo saliente (en pólizas: frmConfigSMTP). Nothing = no disponible.</summary>
+        Public Property AbrirConfiguracion As Action
+
+        ''' <summary>
+        ''' Envía un documento (póliza, estado de cuenta) con el texto del mensaje convertido a HTML con la paleta SIL.
+        ''' cc Nothing = la copia del perfil SMTP; "" = sin copia.
+        ''' </summary>
+        Public Sub EnviarDocumento(para As String, cc As String, asunto As String, mensaje As String, adjunto As String)
+            If Enviador Is Nothing Then Throw New InvalidOperationException("El envío de correo no está configurado en esta aplicación (ábrela desde Pólizas SIL).")
+            If String.IsNullOrWhiteSpace(para) Then Throw New ArgumentException("Captura el correo del destinatario.")
+            Enviador.Invoke(para.Trim(), cc, asunto, HtmlDocumento(asunto, mensaje), adjunto)
+        End Sub
+
+        ''' <summary>Cuerpo HTML de un mensaje de texto libre, con encabezado y pie SIL.</summary>
+        Public Function HtmlDocumento(titulo As String, mensaje As String) As String
+            Dim sb As New StringBuilder()
+            sb.Append("<div style='font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:auto;color:#2C3E50'>")
+            sb.Append("<div style='background:#133B5F;color:#fff;padding:16px 20px;border-bottom:4px solid #88BFC9'>")
+            sb.Append("<div style='font-size:18px;font-weight:bold'>Soluciones Integrales Loarca</div>")
+            sb.AppendFormat("<div style='font-size:12px;color:#88BFC9'>{0}</div></div>", H(titulo))
+            sb.AppendFormat("<div style='padding:20px;background:#fff;font-size:14px;line-height:1.5'>{0}", H(mensaje))
+            sb.Append("<p style='font-size:12px;color:#7F8C8D;margin-top:18px'>Ing. Carlos Loarca | MyBusiness POS | Specialist Consultant | WhatsApp: 5514119710<br>www.soportemybusiness.com</p>")
+            sb.Append("</div></div>")
+            Return sb.ToString()
+        End Function
+
         ''' <summary>True si la aplicación tiene con qué enviar correos.</summary>
         Public ReadOnly Property Configurado As Boolean
             Get

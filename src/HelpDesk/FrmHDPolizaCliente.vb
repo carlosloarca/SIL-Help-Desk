@@ -11,7 +11,7 @@ Namespace HelpDesk
     ''' <summary>
     ''' "Póliza y portal del cliente": con póliza sí/no, vigencia, renovable, horas
     ''' (contratadas = recargas de pólizas, usadas = minutos de cobro), horas por ticket
-    ''' y correos con acceso al portal. Sin precios.
+    ''' y correos con acceso al portal. Los precios solo aparecen en la póliza formal (PDF).
     ''' </summary>
     Public Class FrmHDPolizaCliente
         Inherits Form
@@ -53,6 +53,12 @@ Namespace HelpDesk
         Private ReadOnly btnAgregarUsuario As Button = Boton("Agregar correo")
         Private ReadOnly btnActivo As Button = Boton("Activar / desactivar")
         Private ReadOnly btnInvitar As Button = Boton("Enviar invitación")
+
+        ' Pólizas formales (PDF), estado de cuenta y correo
+        Private ReadOnly btnPolizaNueva As Button = Boton("Póliza nueva (PDF)…", True)
+        Private ReadOnly btnEstadoCuenta As Button = Boton("Estado de cuenta…")
+        Private ReadOnly btnConfigCorreo As Button = Boton("Configurar correo…")
+        Private ReadOnly gridDocumentos As New DataGridView()
         Private ReadOnly tip As New ToolTip()
 
         Public Sub New(Optional cliente As String = Nothing)
@@ -189,6 +195,19 @@ Namespace HelpDesk
             der.Controls.Add(gridTickets)
             der.Controls.Add(Titulo("HORAS POR TICKET (dentro de la vigencia)"))
 
+            PrepararGrid(gridDocumentos, 130)
+            gridDocumentos.Columns.Add(ColumnaTexto("Folio", "Póliza", 105))
+            gridDocumentos.Columns.Add(ColumnaTexto("Fecha", "Fecha", 85, "dd/MM/yyyy"))
+            gridDocumentos.Columns.Add(ColumnaTexto("Horas", "Horas", 60, "0.##", DataGridViewContentAlignment.MiddleRight))
+            gridDocumentos.Columns.Add(ColumnaTexto("Total", "Total c/IVA", 95, "$#,##0.00", DataGridViewContentAlignment.MiddleRight))
+            Dim cEnv = ColumnaTexto("EnviadoA", "Enviada a", 140)
+            cEnv.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill
+            gridDocumentos.Columns.Add(cEnv)
+            der.Controls.Add(gridDocumentos)
+            der.Controls.Add(Titulo("PÓLIZAS EMITIDAS (doble clic: ver / reenviar)"))
+            der.Controls.Add(Fila(btnPolizaNueva, btnEstadoCuenta, btnConfigCorreo))
+            der.Controls.Add(Titulo("DOCUMENTOS PARA EL CLIENTE"))
+
             Controls.Add(cuerpo)
 
             ' ===== Selector de cliente =====
@@ -221,6 +240,14 @@ Namespace HelpDesk
             AddHandler btnAgregarHoras.Click, Sub() AgregarHoras()
             AddHandler btnAgregarUsuario.Click, Sub() AgregarUsuario()
             AddHandler btnActivo.Click, Sub() CambiarActivo()
+            AddHandler btnPolizaNueva.Click, Sub() PolizaNueva(Nothing)
+            AddHandler btnEstadoCuenta.Click, Sub() EstadoCuenta()
+            AddHandler btnConfigCorreo.Click, Sub()
+                                                  If HDCorreo.AbrirConfiguracion IsNot Nothing Then HDCorreo.AbrirConfiguracion.Invoke()
+                                              End Sub
+            AddHandler gridDocumentos.CellDoubleClick, Sub(s, e)
+                                                           If e.RowIndex >= 0 Then VerDocumento()
+                                                       End Sub
             AddHandler gridUsuarios.DataBindingComplete, AddressOf PintarUsuarios
             AddHandler KeyDown, Sub(s, e)
                                     If e.KeyCode = Keys.Escape Then Close()
@@ -306,9 +333,11 @@ Namespace HelpDesk
             Dim hay = Not String.IsNullOrWhiteSpace(_cliente)
             For Each c As Control In New Control() {chkConPoliza, cbArticulo, dtpIni, dtpFin, chkRenovable, txtNotas, btnGuardar,
                                                     numHoras, dtpRecarga, txtFolio, btnAgregarHoras, txtCorreo, txtNombre,
-                                                    btnAgregarUsuario, btnActivo}
+                                                    btnAgregarUsuario, btnActivo, btnPolizaNueva, btnEstadoCuenta}
                 c.Enabled = hay
             Next
+            btnConfigCorreo.Enabled = HDCorreo.AbrirConfiguracion IsNot Nothing
+            If Not HDPolizaDocumento.Disponible() Then btnPolizaNueva.Enabled = False
             If Not hay Then
                 lblCliente.Text = "Elige un cliente"
                 Return
@@ -335,6 +364,7 @@ Namespace HelpDesk
                 HabilitarPoliza()
                 CargarSaldo()
                 CargarUsuarios()
+                CargarDocumentos()
             Catch ex As Exception
                 FrmHDTickets.MostrarError("No se pudo cargar la póliza del cliente.", ex)
             End Try
@@ -416,8 +446,14 @@ Namespace HelpDesk
             If MessageBox.Show(msg, "Agregar horas", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
             Try
                 HDPoliza.AgregarHoras(_cliente, numHoras.Value, dtpRecarga.Value, txtFolio.Text.Trim())
+                Dim horas = numHoras.Value
                 txtFolio.Clear()
                 CargarSaldo()
+                If horas > 0D AndAlso HDPolizaDocumento.Disponible() AndAlso
+                   MessageBox.Show("¿Generar la póliza formal en PDF para enviarla al cliente?", "Póliza", MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes Then
+                    Dim idRec = Escalar("SELECT MAX(IdRecarga) FROM dbo.SIL_Recargas WHERE Cliente = @c", P("@c", _cliente))
+                    PolizaNueva(If(idRec Is Nothing OrElse idRec Is DBNull.Value, CType(Nothing, Integer?), Convert.ToInt32(idRec)), horas)
+                End If
             Catch ex As Exception
                 FrmHDTickets.MostrarError("No se pudieron agregar las horas.", ex)
             End Try
@@ -442,6 +478,68 @@ Namespace HelpDesk
                 CargarUsuarios()
             Catch ex As Exception
                 FrmHDTickets.MostrarError("No se pudo cambiar el acceso.", ex)
+            End Try
+        End Sub
+
+        ' ---------------- Pólizas formales y estado de cuenta ----------------
+        Private Sub CargarDocumentos()
+            If HDPolizaDocumento.Disponible() Then gridDocumentos.DataSource = HDPolizaDocumento.Listar(_cliente)
+        End Sub
+
+        ''' <param name="idRecarga">Recarga ya registrada con "Agregar horas" (Nothing = la póliza registra sus horas).</param>
+        Private Sub PolizaNueva(idRecarga As Integer?, Optional horas As Decimal = 0D)
+            If String.IsNullOrWhiteSpace(_cliente) Then Return
+            Try
+                Dim art = Convert.ToString(cbArticulo.SelectedValue)
+                If horas <= 0D Then horas = HorasArticuloElegido()
+                If horas <= 0D Then horas = numHoras.Value
+                Using f As New FrmHDPolizaDocumento(_cliente, art, horas, idRecarga)
+                    f.ShowDialog(Me)
+                End Using
+                CargarSaldo()
+                CargarDocumentos()
+            Catch ex As Exception
+                FrmHDTickets.MostrarError("No se pudo abrir la póliza nueva.", ex)
+            End Try
+        End Sub
+
+        Private Sub VerDocumento()
+            Dim drv = TryCast(gridDocumentos.CurrentRow?.DataBoundItem, DataRowView)
+            If drv Is Nothing Then Return
+            Try
+                Dim d = HDPolizaDocumento.Obtener(Convert.ToInt32(drv("IdDocumento")))
+                If d Is Nothing Then Return
+                Dim archivo = d.ArchivoPDF
+                If String.IsNullOrEmpty(archivo) OrElse Not IO.File.Exists(archivo) Then archivo = HDPolizaDocumento.GenerarPDF(d)
+                Using f As New FrmHDVistaPrevia("Póliza " & d.Folio, HDPolizaDocumento.Crear(d), archivo,
+                                                Sub() FrmHDPolizaDocumento.EnviarPoliza(d, archivo))
+                    f.ShowDialog(Me)
+                End Using
+                CargarDocumentos()
+            Catch ex As Exception
+                FrmHDTickets.MostrarError("No se pudo abrir la póliza.", ex)
+            End Try
+        End Sub
+
+        Private Sub EstadoCuenta()
+            If String.IsNullOrWhiteSpace(_cliente) Then Return
+            Try
+                Cursor = Cursors.WaitCursor
+                Dim d = HDEstadoCuenta.Obtener(_cliente)
+                Dim archivo = HDEstadoCuenta.GenerarPDF(d)
+                Cursor = Cursors.Default
+                Dim enviar As Action = Sub()
+                                           Dim c = HDEstadoCuenta.Correo(d)
+                                           Using fc As New FrmHDEnviarCorreo(HDTickets.CorreoCliente(_cliente).Trim(), c.Asunto, c.Mensaje, archivo)
+                                               fc.ShowDialog(Me)
+                                           End Using
+                                       End Sub
+                Using f As New FrmHDVistaPrevia("Estado de cuenta - " & d.ClienteNombre, HDEstadoCuenta.Crear(d), archivo, enviar)
+                    f.ShowDialog(Me)
+                End Using
+            Catch ex As Exception
+                Cursor = Cursors.Default
+                FrmHDTickets.MostrarError("No se pudo generar el estado de cuenta.", ex)
             End Try
         End Sub
 
