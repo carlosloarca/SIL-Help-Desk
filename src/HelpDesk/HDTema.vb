@@ -65,11 +65,31 @@ Public Module HDTema
     End Function
 
     Public Function Combo(Optional editable As Boolean = False) As ComboBox
-        Return New ComboBox With {
+        Dim cb As New ComboBox With {
             .BackColor = ColEntrada, .ForeColor = ColTexto, .FlatStyle = FlatStyle.Flat, .Font = Fuente,
             .DropDownStyle = If(editable, ComboBoxStyle.DropDown, ComboBoxStyle.DropDownList)
         }
+        ' Dibujo propio para que la lista desplegable también se vea en tema oscuro
+        cb.DrawMode = DrawMode.OwnerDrawFixed
+        cb.ItemHeight = 20
+        AddHandler cb.DrawItem, AddressOf DibujarElementoCombo
+        Return cb
     End Function
+
+    Private Sub DibujarElementoCombo(sender As Object, e As DrawItemEventArgs)
+        Dim cb = DirectCast(sender, ComboBox)
+        Dim seleccionado = (e.State And DrawItemState.Selected) = DrawItemState.Selected
+        Dim fondo = If(seleccionado, SilTurquesa, ColEntrada)
+        Using b As New SolidBrush(fondo)
+            e.Graphics.FillRectangle(b, e.Bounds)
+        End Using
+        If e.Index >= 0 Then
+            Dim texto = cb.GetItemText(cb.Items(e.Index))
+            TextRenderer.DrawText(e.Graphics, texto, cb.Font, e.Bounds,
+                                  If(seleccionado, Color.White, ColTexto),
+                                  TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis)
+        End If
+    End Sub
 
     Public Function Boton(texto As String, Optional principal As Boolean = False) As Button
         Dim b As New Button With {
