@@ -22,4 +22,5 @@
   - 008: formas `POLIZASSIL`/`POLIZASSILCLIENTE` abren SILPolizas y se cierran solas (sin ventana intermedia). Respaldo `SIL_HD_Resp_formasdelta_LANZADOR_20261209`.
 - 004, 005 y 006: aplicados en MyBusiness2024 el 2026-12-09 (aprobado por Carlos; respaldo `C:\Respaldos\MyBusiness2024_pre004_006_20261209_1629.bak`).
 - 008: aplicado en SILHD_DEV y en MyBusiness2024 el 2026-12-09 (aprobado por Carlos; respaldo en la tabla `SIL_HD_Resp_formasdelta_LANZADOR_20261209`, salida en `Respaldos_MyBusiness\20261209_Produccion\`).
+- 009: precio de POL20H (15,300.00 sin IVA) aplicado en SILHD_DEV y en MyBusiness2024 el 2026-12-09 (aprobado por Carlos; respaldo `SIL_HD_Resp_prods_PRECIOS_20261209`). POL10H: precio pendiente.
 - Respaldos en archivo de formas nativas: `F:\SIL\APLICACIONES LOARCA\Respaldos_MyBusiness\` (no se suben al repo: código de MyBusiness).
