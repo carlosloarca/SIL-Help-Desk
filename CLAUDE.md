@@ -16,4 +16,6 @@
   - 004: línea `POLIZAS` en `dbo.lineas` y artículos `POL10H`/`POL20H` en `dbo.prods` (la póliza es un artículo de MyBusiness).
   - 005: botón "Póliza SIL" en la forma `CLIENTES` de `dbo.formasdelta` (una copia por base; no afecta otras bases).
 - Póliza: horas contratadas = `dbo.SIL_Recargas` (pólizas); `SIL_HD_PolizaCliente` guarda vigencia y artículo. `SILPolizas.exe --cliente=<CLAVE> [--base=<BD>]` abre solo "Póliza y portal del cliente".
-- 004 y 005: aplicados solo en SILHD_DEV (2026-12-09); producción pendiente de aprobación de Carlos.
+  - 006: pantalla principal "Soporte SIL": script `PARAMETROSINICIO` de `dbo.formatosdelta` (logo/título/colores; genera `interface\interface<USUARIO>.html` en cada inicio de sesión), mosaico en `dbo.barras`, íconos en `dbo.opcionesBarra` y formas `POLIZASSIL*` en `dbo.formasdelta`. Todo por base.
+- 004, 005 y 006: aplicados solo en SILHD_DEV (2026-12-09); producción pendiente de aprobación de Carlos.
+- Respaldos en archivo de formas nativas: `F:\SIL\APLICACIONES LOARCA\Respaldos_MyBusiness\` (no se suben al repo: código de MyBusiness).
