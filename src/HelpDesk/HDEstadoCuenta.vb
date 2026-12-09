@@ -223,12 +223,12 @@ Namespace HelpDesk
                                     r.ConstantItem(150).Column(
                                       Sub(c)
                                           c.Item().Text("CONSUMO DE LA PÓLIZA").FontSize(7.5F).Bold().FontColor(AZUL_MED)
-                                          c.Item().PaddingTop(4).Width(130).Height(130).Svg(dona)
+                                          c.Item().PaddingTop(4).Width(130).Height(130).Svg(SvgImage.FromText(dona))
                                       End Sub)
                                     r.RelativeItem().PaddingLeft(10).Column(
                                       Sub(c)
                                           c.Item().Text("HORAS UTILIZADAS POR MES").FontSize(7.5F).Bold().FontColor(AZUL_MED)
-                                          c.Item().PaddingTop(4).Height(130).Svg(barras)
+                                          c.Item().PaddingTop(4).Height(130).Svg(SvgImage.FromText(barras))
                                       End Sub)
                                 End Sub)
 

@@ -267,12 +267,17 @@ Namespace HelpDesk
                               Vineta(col, "Exclusiones", "No incluye soporte a redes, mantenimiento de hardware, ni la creación de desarrollos completamente nuevos.")
 
                               Seccion(col, "Niveles de Atención")
-                              Vineta(col, "Horario", "Soporte remoto disponible de " & horario & ".")
+                              Vineta(col, "Horario", "Soporte remoto disponible de " & horario.TrimEnd("."c, " "c) & ".")
                               Vineta(col, "Tiempo de respuesta", String.Format("El tiempo de respuesta máximo para las solicitudes es de {0} horas hábiles (no es atención inmediata).", respuesta))
 
-                              Seccion(col, "Control y Reporte de Actividades (Bitácora)")
-                              col.Item().Text("Toda actividad será registrada rigurosamente en una bitácora de servicio. Para garantizar transparencia total, " &
-                                              "se entregará un reporte por evento al finalizar cada intervención. Este reporte detallará:")
+                              ' Título y primer párrafo juntos (evita el título solo al pie de la hoja)
+                              col.Item().ShowEntire().Column(
+                                Sub(c2)
+                                    c2.Spacing(6)
+                                    Seccion(c2, "Control y Reporte de Actividades (Bitácora)")
+                                    c2.Item().Text("Toda actividad será registrada rigurosamente en una bitácora de servicio. Para garantizar transparencia total, " &
+                                                   "se entregará un reporte por evento al finalizar cada intervención. Este reporte detallará:")
+                                End Sub)
                               Vineta(col, Nothing, "Fecha de la atención.")
                               Vineta(col, Nothing, "Descripción técnica de lo realizado.")
                               Vineta(col, Nothing, "Tiempo exacto consumido.")

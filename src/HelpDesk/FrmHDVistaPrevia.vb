@@ -9,7 +9,7 @@ Imports System.IO
 Imports System.Linq
 Imports System.Windows.Forms
 Imports QuestPDF.Fluent
-Imports QuestPDF.Infrastructure
+Imports QPI = QuestPDF.Infrastructure
 
 Namespace HelpDesk
 
@@ -20,17 +20,17 @@ Namespace HelpDesk
     Public Class FrmHDVistaPrevia
         Inherits Form
 
-        Private ReadOnly _doc As IDocument
+        Private ReadOnly _doc As QPI.IDocument
         Private ReadOnly _archivo As String
         Private ReadOnly _enviar As Action
         Private ReadOnly pagina As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .AutoScroll = True, .FlowDirection = FlowDirection.TopDown,
                                                              .WrapContents = False, .BackColor = Color.FromArgb(70, 80, 90), .Padding = New Padding(20)}
-        Private ReadOnly _imagenes As New List(Of Image)
+        Private ReadOnly _imagenes As New List(Of System.Drawing.Image)
         Private _zoom As Double = 1.0
 
         ''' <param name="archivo">PDF ya generado (Nothing = borrador: sin "Abrir PDF").</param>
         ''' <param name="enviar">Acción del botón Enviar (Nothing = sin botón).</param>
-        Public Sub New(titulo As String, doc As IDocument, archivo As String, enviar As Action)
+        Public Sub New(titulo As String, doc As QPI.IDocument, archivo As String, enviar As Action)
             _doc = doc : _archivo = archivo : _enviar = enviar
             Text = titulo & " - Vista preliminar"
             AplicarForm(Me)
@@ -83,10 +83,10 @@ Namespace HelpDesk
         Private Sub Cargar()
             Try
                 Cursor = Cursors.WaitCursor
-                Dim ajustes As New ImageGenerationSettings With {.ImageFormat = ImageFormat.Png, .RasterDpi = 110}
-                For Each bytes In _doc.GenerateImages(ajustes)
-                    Using ms As New MemoryStream(bytes)
-                        _imagenes.Add(New Bitmap(Image.FromStream(ms)))
+                Dim ajustes As New QPI.ImageGenerationSettings With {.ImageFormat = QPI.ImageFormat.Png, .RasterDpi = 110}
+                For Each pngBytes In _doc.GenerateImages(ajustes)
+                    Using ms As New MemoryStream(pngBytes)
+                        _imagenes.Add(New Bitmap(System.Drawing.Image.FromStream(ms)))
                     End Using
                 Next
                 Pintar()
@@ -109,10 +109,10 @@ Namespace HelpDesk
             For Each c In anteriores
                 c.Dispose()
             Next
-            For Each img In _imagenes
-                Dim ancho = CInt(Math.Min(img.Width, 820) * _zoom)
-                Dim alto = CInt(img.Height * ancho / CDbl(img.Width))
-                Dim pb As New PictureBox With {.Image = img, .SizeMode = PictureBoxSizeMode.Zoom, .Size = New Size(ancho, alto),
+            For Each pagImg In _imagenes
+                Dim ancho = CInt(Math.Min(pagImg.Width, 820) * _zoom)
+                Dim alto = CInt(pagImg.Height * ancho / CDbl(pagImg.Width))
+                Dim pb As New PictureBox With {.Image = pagImg, .SizeMode = PictureBoxSizeMode.Zoom, .Size = New Size(ancho, alto),
                                                .BackColor = Color.White, .Margin = New Padding(0, 0, 0, 16)}
                 pagina.Controls.Add(pb)
             Next
@@ -121,8 +121,8 @@ Namespace HelpDesk
 
         Protected Overrides Sub Dispose(disposing As Boolean)
             If disposing Then
-                For Each img In _imagenes
-                    img.Dispose()
+                For Each pagImg In _imagenes
+                    pagImg.Dispose()
                 Next
             End If
             MyBase.Dispose(disposing)
