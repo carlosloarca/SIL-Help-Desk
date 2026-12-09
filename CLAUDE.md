@@ -21,5 +21,5 @@
   - 006: pantalla principal "Soporte SIL": script `PARAMETROSINICIO` de `dbo.formatosdelta` (logo/título/colores; genera `interface\interface<USUARIO>.html` en cada inicio de sesión), mosaico en `dbo.barras`, íconos en `dbo.opcionesBarra` y formas `POLIZASSIL*` en `dbo.formasdelta`. Todo por base.
   - 008: formas `POLIZASSIL`/`POLIZASSILCLIENTE` abren SILPolizas y se cierran solas (sin ventana intermedia). Respaldo `SIL_HD_Resp_formasdelta_LANZADOR_20261209`.
 - 004, 005 y 006: aplicados en MyBusiness2024 el 2026-12-09 (aprobado por Carlos; respaldo `C:\Respaldos\MyBusiness2024_pre004_006_20261209_1629.bak`).
-- 008: aplicado solo en SILHD_DEV (2026-12-09); producción pendiente de confirmar.
+- 008: aplicado en SILHD_DEV y en MyBusiness2024 el 2026-12-09 (aprobado por Carlos; respaldo en la tabla `SIL_HD_Resp_formasdelta_LANZADOR_20261209`, salida en `Respaldos_MyBusiness\20261209_Produccion\`).
 - Respaldos en archivo de formas nativas: `F:\SIL\APLICACIONES LOARCA\Respaldos_MyBusiness\` (no se suben al repo: código de MyBusiness).
