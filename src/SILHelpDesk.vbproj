@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Proyecto de prueba independiente del Help Desk (.NET Framework 4.8, x64).
+       Para integrarlo a la app de pólizas, basta con agregar la carpeta HelpDesk\ a ese proyecto. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>SILHelpDesk</RootNamespace>
+    <AssemblyName>SILHelpDesk</AssemblyName>
+    <StartupObject>SILHelpDesk.Programa</StartupObject>
+    <MyType>Empty</MyType>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Configuration" />
+  </ItemGroup>
+</Project>
