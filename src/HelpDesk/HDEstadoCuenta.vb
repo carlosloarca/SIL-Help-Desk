@@ -140,7 +140,7 @@ Namespace HelpDesk
             Dim tope = Math.Ceiling(maximo)
             Dim areaAlto = alto - abajo - arriba
             Dim paso = (ancho - izq - 6) / meses.Count
-            Dim barra = Math.Min(28.0, paso * 0.62)
+            Dim barra = Math.Min(34.0, paso * 0.62)
             ' Líneas guía
             For i = 0 To 2
                 Dim v = tope * i / 2
@@ -154,7 +154,7 @@ Namespace HelpDesk
                 Dim x = izq + paso * i + (paso - barra) / 2
                 Dim y = arriba + areaAlto - h
                 sb.AppendFormat("<rect x='{0}' y='{1}' width='{2}' height='{3}' rx='2' fill='{4}'/>", Inv(x), Inv(y), Inv(barra), Inv(Math.Max(h, 0.5)), AZUL_MED)
-                sb.AppendFormat("<text x='{0}' y='{1}' text-anchor='middle' font-family='Segoe UI, Arial' font-size='7.5' fill='{2}'>{3}</text>", Inv(x + barra / 2), Inv(y - 3), AZUL_OSC, Inv(Math.Round(v, 1)))
+                sb.AppendFormat("<text x='{0}' y='{1}' text-anchor='middle' font-family='Segoe UI, Arial' font-size='7.5' fill='{2}'>{3}</text>", Inv(x + barra / 2), Inv(y - 3), AZUL_OSC, FmtH(CDec(v)).Replace(" h", ""))
                 sb.AppendFormat("<text x='{0}' y='{1}' text-anchor='middle' font-family='Segoe UI, Arial' font-size='7.5' fill='{2}'>{3}</text>", Inv(x + barra / 2), Inv(alto - 8), GRIS,
                                 meses(i).ToString("MMM yy", HDPolizaDocumento.Mx))
             Next

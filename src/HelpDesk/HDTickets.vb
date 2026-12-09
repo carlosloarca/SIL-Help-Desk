@@ -297,7 +297,8 @@ Public Module HDTickets
     Public Function NombreCliente(cliente As String) As String
         Dim o = Escalar("SELECT CAST(NOMBRE AS NVARCHAR(200)) FROM dbo.clients WHERE CLIENTE = @c", P("@c", cliente))
         If o Is Nothing OrElse o Is DBNull.Value Then Return cliente
-        Return CStr(o)
+        ' Algunos nombres vienen capturados entre comillas en MyBusiness
+        Return CStr(o).Trim().Trim(""""c).Trim()
     End Function
 
     Public Function NombreEstatus(idEstatus As Integer) As String
