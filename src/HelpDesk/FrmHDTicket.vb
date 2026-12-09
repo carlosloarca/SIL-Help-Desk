@@ -4,8 +4,11 @@ Option Infer On
 
 Imports System.Collections.Generic
 Imports System.Data
+Imports System.Diagnostics
 Imports System.Drawing
 Imports System.Windows.Forms
+
+Namespace HelpDesk
 
 ''' <summary>Alta, edición y seguimiento de un ticket.</summary>
 Public Class FrmHDTicket
@@ -36,6 +39,9 @@ Public Class FrmHDTicket
     Private ReadOnly btnCerrarTicket As Button = Boton("Cerrar ticket")
     Private ReadOnly btnReabrir As Button = Boton("Reabrir")
     Private ReadOnly btnSalir As Button = Boton("Salir")
+    Private ReadOnly btnPdf As Button = Boton("PDF")
+    Private ReadOnly chkCorreo As CheckBox = Casilla("Enviar correo al cliente")
+    Private ReadOnly chkAdjuntar As CheckBox = Casilla("Adjuntar PDF al correo de cierre")
 
     ' Seguimiento
     Private ReadOnly gridSeg As New DataGridView()
@@ -107,7 +113,15 @@ Public Class FrmHDTicket
             .Dock = DockStyle.Top, .AutoSize = True, .Padding = New Padding(8, 0, 8, 4),
             .FlowDirection = FlowDirection.RightToLeft
         }
-        barra.Controls.AddRange(New Control() {btnSalir, btnGuardar, btnCerrarTicket, btnReabrir})
+        chkCorreo.Checked = True
+        chkAdjuntar.Checked = True
+        chkCorreo.Margin = New Padding(12, 9, 4, 4)
+        chkAdjuntar.Margin = New Padding(12, 9, 4, 4)
+        ' Sin enviador (proyecto de prueba independiente) no se ofrecen las casillas de correo
+        chkCorreo.Visible = HDCorreo.Configurado
+        chkAdjuntar.Visible = HDCorreo.Configurado
+        AddHandler chkCorreo.CheckedChanged, Sub() chkAdjuntar.Enabled = chkCorreo.Checked
+        barra.Controls.AddRange(New Control() {btnSalir, btnGuardar, btnCerrarTicket, btnReabrir, btnPdf, chkAdjuntar, chkCorreo})
         Controls.Add(barra)
 
         ' ===== Datos (Top) =====
@@ -151,6 +165,7 @@ Public Class FrmHDTicket
         AddHandler btnCerrarTicket.Click, Sub() CerrarTicket()
         AddHandler btnReabrir.Click, Sub() Reabrir()
         AddHandler btnSalir.Click, Sub() Close()
+        AddHandler btnPdf.Click, Sub() AbrirPdf()
         AddHandler btnAgregarNota.Click, Sub() AgregarNota()
         AddHandler gridSeg.DataBindingComplete, AddressOf PintarSeguimiento
         AddHandler cbCliente.SelectionChangeCommitted, AddressOf ClienteElegido
@@ -249,6 +264,7 @@ Public Class FrmHDTicket
         Dim cerrado = existe AndAlso _ticket IsNot Nothing AndAlso _ticket.IdEstatus = HDTickets.ESTATUS_CERRADO
         btnCerrarTicket.Visible = existe AndAlso Not cerrado
         btnReabrir.Visible = cerrado
+        btnPdf.Visible = existe
         grpSeguimiento.Enabled = existe
         If Not existe Then gridSeg.DataSource = Nothing
     End Sub
@@ -320,6 +336,7 @@ Public Class FrmHDTicket
         If Not Validar() Then Return
         Try
             Dim tk = _ticket
+            Dim estatusAnterior = tk.IdEstatus
             tk.Cliente = ClienteSeleccionado()
             tk.Contacto = txtContacto.Text.Trim()
             tk.ContactoCorreo = txtCorreo.Text.Trim()
@@ -334,13 +351,60 @@ Public Class FrmHDTicket
 
             If _idTicket.HasValue Then
                 HDTickets.Actualizar(tk)
+                CargarTicket()
+                ' Cambio a Cerrado desde el combo de estatus: correo de cierre
+                If tk.IdEstatus = HDTickets.ESTATUS_CERRADO AndAlso estatusAnterior <> HDTickets.ESTATUS_CERRADO Then
+                    EnviarCorreo(True)
+                End If
             Else
                 _idTicket = HDTickets.Insertar(tk)
                 MessageBox.Show("Ticket creado con folio " & tk.Folio, "SIL Help Desk", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                CargarTicket()
+                EnviarCorreo(False)
             End If
-            CargarTicket()
         Catch ex As Exception
             FrmHDTickets.MostrarError("No se pudo guardar el ticket.", ex)
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Correo de apertura o cierre si la casilla está marcada. Nunca bloquea:
+    ''' si falla, avisa y deja constancia interna en el seguimiento.
+    ''' </summary>
+    Private Sub EnviarCorreo(cierre As Boolean)
+        If Not HDCorreo.Configurado OrElse Not chkCorreo.Checked OrElse Not _idTicket.HasValue Then Return
+        Dim id = _idTicket.Value
+        Try
+            Cursor = Cursors.WaitCursor
+            Dim adjunto As String = Nothing
+            If cierre AndAlso chkAdjuntar.Checked Then adjunto = HDReportePDF.Generar(id)
+            Dim para = HDCorreo.Enviar(id, cierre, adjunto)
+            CargarTicket()
+        Catch ex As Exception
+            Try
+                HDTickets.RegistrarInterno(id, "CORREO", "No se pudo enviar el correo de " & If(cierre, "cierre", "apertura") & ": " &
+                                           If(ex.Message.Length > 400, ex.Message.Substring(0, 400), ex.Message))
+                CargarTicket()
+            Catch
+                ' Si tampoco se puede registrar, basta con el aviso.
+            End Try
+            MessageBox.Show("El ticket se guardó, pero no se pudo enviar el correo al cliente." & Environment.NewLine & Environment.NewLine & ex.Message,
+                            "SIL Help Desk", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Finally
+            Cursor = Cursors.Default
+        End Try
+    End Sub
+
+    Private Sub AbrirPdf()
+        If Not _idTicket.HasValue Then Return
+        Try
+            Cursor = Cursors.WaitCursor
+            Dim archivo = HDReportePDF.Generar(_idTicket.Value)
+            Process.Start(New ProcessStartInfo(archivo) With {.UseShellExecute = True})
+        Catch ex As Exception
+            FrmHDTickets.MostrarError("No se pudo generar el PDF.", ex)
+        Finally
+            Cursor = Cursors.Default
         End Try
     End Sub
 
@@ -373,6 +437,7 @@ Public Class FrmHDTicket
             End If
             HDTickets.CambiarEstatus(_idTicket.Value, HDTickets.ESTATUS_CERRADO)
             CargarTicket()
+            EnviarCorreo(True)
         Catch ex As Exception
             FrmHDTickets.MostrarError("No se pudo cerrar el ticket.", ex)
         End Try
@@ -401,3 +466,5 @@ Public Class FrmHDTicket
     End Sub
 
 End Class
+
+End Namespace

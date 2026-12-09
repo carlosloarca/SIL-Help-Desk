@@ -5,6 +5,8 @@ Option Infer On
 Imports System.Drawing
 Imports System.Windows.Forms
 
+Namespace HelpDesk
+
 ''' <summary>Tema oscuro con paleta SIL (#133B5F, #226D89, #88BFC9) para pantallas por código.</summary>
 Public Module HDTema
 
@@ -179,3 +181,5 @@ Public Module HDTema
     End Function
 
 End Module
+
+End Namespace

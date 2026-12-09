@@ -7,6 +7,8 @@ Imports System.Data
 Imports System.Drawing
 Imports System.Windows.Forms
 
+Namespace HelpDesk
+
 ''' <summary>Pantalla principal del Help Desk: lista de tickets con filtros, colores por prioridad y antigüedad.</summary>
 Public Class FrmHDTickets
     Inherits Form
@@ -278,3 +280,5 @@ Public Class FrmHDTickets
     End Sub
 
 End Class
+
+End Namespace

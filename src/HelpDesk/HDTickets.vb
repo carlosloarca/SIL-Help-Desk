@@ -7,6 +7,8 @@ Imports System.Data
 Imports System.Data.SqlClient
 Imports System.Text
 
+Namespace HelpDesk
+
 ''' <summary>Técnico activo en la sesión (lo asigna la pantalla principal o la app de pólizas).</summary>
 Public Module HDSesion
     Public Property IdTecnicoActual As Integer?
@@ -239,4 +241,78 @@ Public Module HDTickets
                  P("@t", If(idTicket.HasValue, CObj(idTicket.Value), Nothing)), P("@k", valorLlave))
     End Sub
 
+    ''' <summary>Ticket ligado a un registro de SIL_Soportes (Nothing si no tiene o si la columna no existe).</summary>
+    Public Function TicketDeSoporte(idSoporte As Integer) As Integer?
+        Dim o = Escalar("IF COL_LENGTH('dbo.SIL_Soportes', 'IdTicket') IS NOT NULL " &
+                        "EXEC sys.sp_executesql N'SELECT IdTicket FROM dbo.SIL_Soportes WHERE IdSoporte = @id', N'@id INT', @id = @id",
+                        P("@id", idSoporte))
+        If o Is Nothing OrElse o Is DBNull.Value Then Return Nothing
+        Return Convert.ToInt32(o)
+    End Function
+
+    ''' <summary>
+    ''' True si la base actual ya tiene las tablas del Help Desk (scripts 001+).
+    ''' La app de pólizas lo usa para ocultar el Help Desk sin fallar en bases donde aún no se instala.
+    ''' </summary>
+    Public Function Disponible() As Boolean
+        Try
+            Dim o = Escalar("SELECT CASE WHEN OBJECT_ID('dbo.SIL_HD_Tickets', 'U') IS NOT NULL " &
+                            "AND COL_LENGTH('dbo.SIL_Soportes', 'IdTicket') IS NOT NULL THEN 1 ELSE 0 END")
+            Return Convert.ToInt32(o) = 1
+        Catch ex As SqlException
+            Return False
+        End Try
+    End Function
+
+    ' ---------------- Configuración (SIL_HD_Config, script 003) ----------------
+    Public Function Config(clave As String, Optional porOmision As String = "") As String
+        Dim o = Escalar("IF OBJECT_ID('dbo.SIL_HD_Config', 'U') IS NOT NULL " &
+                        "EXEC sys.sp_executesql N'SELECT Valor FROM dbo.SIL_HD_Config WHERE Clave = @k', N'@k VARCHAR(50)', @k = @k",
+                        P("@k", clave))
+        If o Is Nothing OrElse o Is DBNull.Value Then Return porOmision
+        Return CStr(o)
+    End Function
+
+    Public Sub GuardarConfig(clave As String, valor As String)
+        Ejecutar("MERGE dbo.SIL_HD_Config AS t USING (SELECT @k AS Clave) AS s ON t.Clave = s.Clave " &
+                 "WHEN MATCHED THEN UPDATE SET Valor = @v, FechaModificacion = SYSDATETIME() " &
+                 "WHEN NOT MATCHED THEN INSERT (Clave, Valor) VALUES (@k, @v);",
+                 P("@k", clave), P("@v", valor))
+    End Sub
+
+    ''' <summary>Solo el historial visible para el cliente (para correo y PDF). Nunca notas internas.</summary>
+    Public Function SeguimientoVisible(idTicket As Integer) As DataTable
+        Return Tabla("SELECT s.Fecha, s.Tipo, s.Texto FROM dbo.SIL_HD_Seguimiento s " &
+                     "WHERE s.IdTicket = @id AND s.VisibleCliente = 1 ORDER BY s.Fecha, s.IdSeguimiento", P("@id", idTicket))
+    End Function
+
+    ''' <summary>Entrada interna en el seguimiento (p. ej. "Correo enviado a ...").</summary>
+    Public Sub RegistrarInterno(idTicket As Integer, tipo As String, texto As String)
+        Ejecutar("INSERT INTO dbo.SIL_HD_Seguimiento (IdTicket, IdTecnico, Tipo, VisibleCliente, Texto) VALUES (@id, @tec, @tipo, 0, @txt)",
+                 P("@id", idTicket),
+                 P("@tec", If(HDSesion.IdTecnicoActual.HasValue, CObj(HDSesion.IdTecnicoActual.Value), Nothing)),
+                 P("@tipo", tipo), P("@txt", texto))
+    End Sub
+
+    Public Function NombreCliente(cliente As String) As String
+        Dim o = Escalar("SELECT CAST(NOMBRE AS NVARCHAR(200)) FROM dbo.clients WHERE CLIENTE = @c", P("@c", cliente))
+        If o Is Nothing OrElse o Is DBNull.Value Then Return cliente
+        Return CStr(o)
+    End Function
+
+    Public Function NombreEstatus(idEstatus As Integer) As String
+        Dim o = Escalar("SELECT Nombre FROM dbo.SIL_HD_Estatus WHERE IdEstatus = @e", P("@e", idEstatus))
+        If o Is Nothing OrElse o Is DBNull.Value Then Return ""
+        Return CStr(o)
+    End Function
+
+    Public Function NombreTecnico(idTecnico As Integer?) As String
+        If Not idTecnico.HasValue Then Return ""
+        Dim o = Escalar("SELECT Nombre FROM dbo.SIL_HD_vTecnicos WHERE IdTecnico = @t", P("@t", idTecnico.Value))
+        If o Is Nothing OrElse o Is DBNull.Value Then Return ""
+        Return CStr(o)
+    End Function
+
 End Module
+
+End Namespace

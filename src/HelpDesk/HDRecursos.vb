@@ -5,6 +5,8 @@ Option Infer On
 Imports System.Drawing
 Imports System.IO
 
+Namespace HelpDesk
+
 ''' <summary>
 ''' Recursos gráficos del Help Desk en Base64 (sin archivos de imagen).
 ''' Si se prefiere, mover estas constantes al Recursos.vb existente del módulo de pólizas.
@@ -46,3 +48,5 @@ Public Module HDRecursos
     End Property
 
 End Module
+
+End Namespace

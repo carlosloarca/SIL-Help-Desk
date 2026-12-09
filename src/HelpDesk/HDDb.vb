@@ -6,6 +6,8 @@ Imports System.Configuration
 Imports System.Data
 Imports System.Data.SqlClient
 
+Namespace HelpDesk
+
 ''' <summary>
 ''' Acceso a datos del Help Desk. Todas las consultas son parametrizadas.
 ''' La cadena de conexión se lee de App.config (connectionStrings / name="SILHD").
@@ -97,3 +99,5 @@ Public Module HDDb
     End Function
 
 End Module
+
+End Namespace
