@@ -51,8 +51,8 @@ Public Class FrmHDTickets
         grid.Columns.Add(ColumnaTexto("Estatus", "Estatus", 125))
         grid.Columns.Add(ColumnaTexto("Tecnico", "Técnico", 120))
         grid.Columns.Add(ColumnaTexto("Canal", "Canal", 90))
-        grid.Columns.Add(ColumnaTexto("Horas", "Hrs reales", 70, "0.00", DataGridViewContentAlignment.MiddleRight))
-        grid.Columns.Add(ColumnaTexto("HorasCobro", "Hrs cobro", 70, "0.00", DataGridViewContentAlignment.MiddleRight))
+        grid.Columns.Add(ColumnaTexto("Horas", "Hrs reales", 82, "0.00", DataGridViewContentAlignment.MiddleRight))
+        grid.Columns.Add(ColumnaTexto("HorasCobro", "Hrs cobro", 82, "0.00", DataGridViewContentAlignment.MiddleRight))
         Controls.Add(grid)
 
         ' --- Barra de estado (Bottom) ---

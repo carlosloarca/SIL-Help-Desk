@@ -129,6 +129,7 @@ Public Module HDTema
         g.ColumnHeadersDefaultCellStyle.ForeColor = Color.White
         g.ColumnHeadersDefaultCellStyle.Font = FuenteNegrita
         g.ColumnHeadersDefaultCellStyle.SelectionBackColor = SilAzul
+        g.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False
         g.DefaultCellStyle.BackColor = ColPanel
         g.DefaultCellStyle.ForeColor = ColTexto
         g.DefaultCellStyle.SelectionBackColor = SilTurquesa
