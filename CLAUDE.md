@@ -8,3 +8,6 @@
 - Scripts SQL idempotentes, nombre `NNN_SILHD_<DESCRIPCION>_vX.Y_AAAAMMDD.sql` en `sql/`.
 - Nunca subir credenciales; la cadena se lee de `App.config` (`SILHD`).
 - Respuestas y comentarios en español.
+- Todo `src/HelpDesk` va dentro de `Namespace HelpDesk` (la app de pólizas vincula esos .vb y su `Datos.vb` también tiene `P`, `Clientes`, etc.).
+- Pólizas (`C:\SIL\SILPolizas_VB`) asigna al arrancar `HDDb.CadenaConexion`, `HDCorreo.Enviador` (CorreoSMTP.EnviarHtml) y `HDReportePDF.Logo`. El proyecto independiente no envía correo.
+- Correo y PDF del ticket: solo seguimiento `VisibleCliente = 1`; nunca notas internas, precios ni horas de cobro.
