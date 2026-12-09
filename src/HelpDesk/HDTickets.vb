@@ -31,6 +31,7 @@ Public Class HDTicket
     Public Property FechaPrimeraRespuesta As DateTime?
     Public Property FechaCierre As DateTime?
     Public Property Horas As Decimal
+    Public Property HorasCobro As Decimal
 End Class
 
 ''' <summary>Filtros de la lista principal. Nothing = sin filtro.</summary>
@@ -88,7 +89,7 @@ Public Module HDTickets
         Dim sql As New StringBuilder()
         Dim ps As New List(Of SqlParameter)()
         sql.Append("SELECT IdTicket, Folio, FechaAlta, DiasAntiguedad, Cliente, ClienteNombre, Titulo, Prioridad, IdPrioridad, ColorHex, ")
-        sql.Append("Estatus, IdEstatus, EsCerrado, Tecnico, Canal, Categoria, Horas, FechaCierre ")
+        sql.Append("Estatus, IdEstatus, EsCerrado, Tecnico, Canal, Categoria, Horas, HorasCobro, FechaCierre ")
         sql.Append("FROM dbo.SIL_HD_vTickets WHERE 1 = 1 ")
 
         If f.IdEstatus = -1 Then
@@ -123,7 +124,7 @@ Public Module HDTickets
 
     ' ---------------- Ticket ----------------
     Public Function Obtener(idTicket As Integer) As HDTicket
-        Dim dt = Tabla("SELECT t.*, ISNULL(h.Horas, 0) AS Horas FROM dbo.SIL_HD_Tickets t " &
+        Dim dt = Tabla("SELECT t.*, ISNULL(h.Horas, 0) AS Horas, ISNULL(h.HorasCobro, 0) AS HorasCobro FROM dbo.SIL_HD_Tickets t " &
                        "LEFT JOIN dbo.SIL_HD_vHorasTicket h ON h.IdTicket = t.IdTicket WHERE t.IdTicket = @id",
                        P("@id", idTicket))
         If dt.Rows.Count = 0 Then Return Nothing
@@ -145,7 +146,8 @@ Public Module HDTickets
             .FechaAlta = FechaN(r, "FechaAlta"),
             .FechaPrimeraRespuesta = FechaN(r, "FechaPrimeraRespuesta"),
             .FechaCierre = FechaN(r, "FechaCierre"),
-            .Horas = Convert.ToDecimal(r("Horas"))
+            .Horas = Convert.ToDecimal(r("Horas")),
+            .HorasCobro = Convert.ToDecimal(r("HorasCobro"))
         }
     End Function
 

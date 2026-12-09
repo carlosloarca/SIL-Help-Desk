@@ -8,6 +8,7 @@ VB.NET WinForms · .NET Framework 4.8 · x64 · SQL Server (`.\MYBUSINESSPOSV24`
 | Ruta | Qué es |
 |---|---|
 | `sql/001_SILHD_TICKETS_v1.0_20261209.sql` | Modelo de datos del núcleo de tickets (idempotente) |
+| `sql/002_SILHD_HORAS_COBRO_v1.0_20261209.sql` | Horas reales (MinutosReales) y de cobro (MinutosCobro) por ticket; solo para bases que ya tenían el 001 anterior |
 | `src/HelpDesk/HDDb.vb` | Conexión y helpers de consultas parametrizadas |
 | `src/HelpDesk/HDTickets.vb` | Capa de datos de tickets, catálogos y seguimiento |
 | `src/HelpDesk/HDTema.vb` | Tema oscuro y controles con la paleta SIL |

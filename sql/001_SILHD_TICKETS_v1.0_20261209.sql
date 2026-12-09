@@ -312,15 +312,16 @@ GO
 
 /* ---------------------------------------------------------------------
    9. Vista de horas por ticket (desde SIL_Soportes, se adapta a columnas)
+      Horas = tiempo real; HorasCobro = minutos de cobro (si existe la columna)
       Prioridad de detección: *Minutos* -> *Horas* -> *Segundos* -> Inicio/Fin
    --------------------------------------------------------------------- */
-DECLARE @expr NVARCHAR(400), @col SYSNAME, @ini SYSNAME, @fin SYSNAME, @sqlH NVARCHAR(MAX);
+DECLARE @expr NVARCHAR(400), @exprCobro NVARCHAR(400), @colCobro SYSNAME, @col SYSNAME, @ini SYSNAME, @fin SYSNAME, @sqlH NVARCHAR(MAX);
 DECLARE @num TABLE (name SYSNAME, column_id INT);
 INSERT INTO @num
 SELECT c.name, c.column_id FROM sys.columns c JOIN sys.types ty ON ty.user_type_id = c.user_type_id
  WHERE c.object_id = OBJECT_ID('dbo.SIL_Soportes') AND ty.name IN ('int','bigint','smallint','decimal','numeric','float','real','money');
 
-SELECT TOP (1) @col = name FROM @num WHERE name LIKE '%Minuto%' ORDER BY column_id;
+SELECT TOP (1) @col = name FROM @num WHERE name LIKE '%Minuto%' ORDER BY CASE WHEN name LIKE '%Cobr%' THEN 1 ELSE 0 END, column_id;
 IF @col IS NOT NULL SET @expr = N'SUM(CAST(' + QUOTENAME(@col) + N' AS DECIMAL(18,4))) / 60.0';
 IF @expr IS NULL
 BEGIN
@@ -342,9 +343,13 @@ BEGIN
         SET @expr = N'SUM(CAST(DATEDIFF(SECOND, ' + QUOTENAME(@ini) + N', ' + QUOTENAME(@fin) + N') AS DECIMAL(18,4))) / 3600.0';
 END
 
+-- Minutos de cobro (p.ej. MinutosCobro); si no hay, se usan las horas reales
+SELECT TOP (1) @colCobro = name FROM @num WHERE name LIKE '%Minuto%Cobr%' OR name LIKE '%Cobr%Minuto%' ORDER BY column_id;
+SET @exprCobro = CASE WHEN @colCobro IS NOT NULL THEN N'SUM(CAST(' + QUOTENAME(@colCobro) + N' AS DECIMAL(18,4))) / 60.0' ELSE @expr END;
+
 IF @expr IS NOT NULL AND COL_LENGTH('dbo.SIL_Soportes', 'IdTicket') IS NOT NULL
     SET @sqlH = N'CREATE OR ALTER VIEW dbo.SIL_HD_vHorasTicket AS
-SELECT IdTicket, CAST(' + @expr + N' AS DECIMAL(18,2)) AS Horas, COUNT(*) AS Registros
+SELECT IdTicket, CAST(' + @expr + N' AS DECIMAL(18,2)) AS Horas, CAST(' + @exprCobro + N' AS DECIMAL(18,2)) AS HorasCobro, COUNT(*) AS Registros
   FROM dbo.SIL_Soportes
  WHERE IdTicket IS NOT NULL
  GROUP BY IdTicket;';
@@ -352,10 +357,10 @@ ELSE
 BEGIN
     PRINT 'AVISO: no se detectó columna de tiempo en SIL_Soportes; SIL_HD_vHorasTicket devuelve 0. Ajustar a mano.';
     SET @sqlH = N'CREATE OR ALTER VIEW dbo.SIL_HD_vHorasTicket AS
-SELECT CAST(NULL AS INT) AS IdTicket, CAST(0 AS DECIMAL(18,2)) AS Horas, 0 AS Registros WHERE 1 = 0;';
+SELECT CAST(NULL AS INT) AS IdTicket, CAST(0 AS DECIMAL(18,2)) AS Horas, CAST(0 AS DECIMAL(18,2)) AS HorasCobro, 0 AS Registros WHERE 1 = 0;';
 END
 EXEC sys.sp_executesql @sqlH;
-PRINT 'SIL_HD_vHorasTicket: ' + ISNULL(@expr, '(sin columna de tiempo)');
+PRINT 'SIL_HD_vHorasTicket: Horas=' + ISNULL(@expr, '(sin columna de tiempo)') + '  HorasCobro=' + ISNULL(@exprCobro, '-');
 GO
 
 /* ---------------------------------------------------------------------
@@ -374,7 +379,8 @@ SELECT t.IdTicket, t.Folio, t.Cliente,
        t.IdTecnico, tec.Nombre AS Tecnico,
        t.Titulo, t.FechaAlta, t.FechaPrimeraRespuesta, t.FechaCierre, t.FechaModificacion,
        DATEDIFF(DAY, t.FechaAlta, ISNULL(t.FechaCierre, SYSDATETIME())) AS DiasAntiguedad,
-       ISNULL(h.Horas, 0) AS Horas
+       ISNULL(h.Horas, 0) AS Horas,
+       ISNULL(h.HorasCobro, 0) AS HorasCobro
   FROM dbo.SIL_HD_Tickets t
   JOIN dbo.SIL_HD_Canales     ca ON ca.IdCanal     = t.IdCanal
   JOIN dbo.SIL_HD_Categorias  cg ON cg.IdCategoria = t.IdCategoria

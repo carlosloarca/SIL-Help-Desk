@@ -233,9 +233,9 @@ Public Class FrmHDTicket
 
         Text = tk.Folio & " - SIL Help Desk"
         lblFolio.Text = tk.Folio & "   ·   " & Convert.ToString(cbEstatus.Text)
-        lblFechas.Text = String.Format("Alta: {0}     Primera respuesta: {1}     Cierre: {2}     Horas de soporte: {3:0.00}",
+        lblFechas.Text = String.Format("Alta: {0}     Primera respuesta: {1}     Cierre: {2}     Horas reales: {3:0.00}     Horas cobro: {4:0.00}",
                                        FormatoFecha(tk.FechaAlta), FormatoFecha(tk.FechaPrimeraRespuesta),
-                                       FormatoFecha(tk.FechaCierre), tk.Horas)
+                                       FormatoFecha(tk.FechaCierre), tk.Horas, tk.HorasCobro)
         ModoEdicion(True)
         CargarSeguimiento()
     End Sub
