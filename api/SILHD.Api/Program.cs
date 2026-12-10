@@ -73,6 +73,7 @@ app.Use(async (ctx, next) =>
     if (!CryptographicOperations.FixedTimeEquals(recibida, llaveBytes))
     {
         ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        await ctx.RequestServices.GetRequiredService<Db>().BitacoraAsync(null, "LLAVE", "DENEGADO", ctx.Request.Path);
         await ctx.Response.WriteAsJsonAsync(new { error = "No autorizado." });
         return;
     }
@@ -97,16 +98,19 @@ app.Use(async (ctx, next) =>
             _ => StatusCodes.Status400BadRequest
         };
         ctx.Response.StatusCode = codigo;
+        await ctx.RequestServices.GetRequiredService<Db>().BitacoraAsync(null, "RECHAZO", "DENEGADO", $"{ctx.Request.Path} {codigo}: {ex.Message}");
         await ctx.Response.WriteAsJsonAsync(new { error = ex.Message });
     }
     catch (DatoInvalido ex)
     {
         ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await ctx.RequestServices.GetRequiredService<Db>().BitacoraAsync(null, "RECHAZO", "DENEGADO", $"{ctx.Request.Path} 400: {ex.Message}");
         await ctx.Response.WriteAsJsonAsync(new { error = ex.Message });
     }
     catch (Exception ex)
     {
         log.LogError(ex, "Error en {Ruta}", ctx.Request.Path);
+        await ctx.RequestServices.GetRequiredService<Db>().BitacoraAsync(null, "ERROR", "ERROR", $"{ctx.Request.Path}: {ex.GetType().Name}");
         ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
         await ctx.Response.WriteAsJsonAsync(new { error = "Error interno. Intenta de nuevo en unos minutos." });
     }
