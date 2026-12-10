@@ -4,3 +4,4 @@ obj/
 *.user
 *.suo
 *.local.config
+appsettings.Local.json
