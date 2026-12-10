@@ -25,6 +25,10 @@
    ===================================================================== */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+-- Obligatorio: SIL_Soportes tiene índices filtrados y sobre columna calculada.
+-- sqlcmd usa QUOTED_IDENTIFIER OFF por omisión; sin esto el INSERT de los SP falla (error 1934).
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 GO
 
 IF OBJECT_ID('dbo.SIL_HD_PolizaCliente', 'U') IS NULL OR OBJECT_ID('dbo.SIL_HD_PortalUsuarios', 'U') IS NULL
