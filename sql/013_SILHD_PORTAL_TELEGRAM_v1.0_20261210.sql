@@ -9,6 +9,7 @@
      - SP SIL_HD_spTelegram_Responder nota visible al cliente (como técnico)
      - SP SIL_HD_spTelegram_Cerrar    cierra el ticket
      - SP SIL_HD_spTelegram_Pendientes tickets abiertos
+     - SP SIL_HD_spPortal_Conversacion / _Clasificar  (para la IA SILvia)
    Las acciones de Telegram solo las acepta la API si vienen del chat de
    Carlos (ChatIdCarlos en su configuración local); el técnico es
    PortalIdTecnicoEscalamiento.
@@ -125,6 +126,56 @@ BEGIN
 END
 GO
 
+/* 6b. Conversación para la IA (SILvia): ticket, saldo y seguimiento visible + notas internas de la IA.
+       IaActiva = 1 mientras el ticket no esté cerrado ni tenga técnico (escalado o tomado = lo atiende una persona). */
+CREATE OR ALTER PROCEDURE dbo.SIL_HD_spPortal_Conversacion
+    @Correo NVARCHAR(150),
+    @Folio  VARCHAR(15)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @cli NVARCHAR(50), @nom NVARCHAR(100);
+    EXEC dbo.SIL_HD_spPortal_ClienteDeCorreo @Correo, @cli OUTPUT, @nom OUTPUT;
+
+    DECLARE @id INT = (SELECT IdTicket FROM dbo.SIL_HD_Tickets WHERE Folio = @Folio AND Cliente = @cli);
+    IF @id IS NULL THROW 50013, 'Ticket no encontrado.', 1;
+
+    SELECT t.Folio, t.Titulo, t.Descripcion, c.Nombre AS Categoria, p.Nombre AS Prioridad, e.Nombre AS Estatus,
+           CAST(CASE WHEN e.EsCerrado = 0 AND t.IdTecnico IS NULL THEN 1 ELSE 0 END AS BIT) AS IaActiva,
+           @nom AS UsuarioNombre, s.ClienteNombre, s.HorasRestantes, s.VigenciaFin
+      FROM dbo.SIL_HD_Tickets t
+      JOIN dbo.SIL_HD_Estatus e     ON e.IdEstatus = t.IdEstatus
+      JOIN dbo.SIL_HD_Prioridades p ON p.IdPrioridad = t.IdPrioridad
+      JOIN dbo.SIL_HD_Categorias c  ON c.IdCategoria = t.IdCategoria
+      LEFT JOIN dbo.SIL_HD_vSaldoPoliza s ON s.Cliente = t.Cliente
+     WHERE t.IdTicket = @id;
+
+    SELECT s.Fecha,
+           CASE WHEN s.Autor = 'CLIENTE' THEN 'CLIENTE' WHEN s.Autor = 'IA' THEN 'SILVIA' ELSE 'SOPORTE' END AS Autor,
+           s.VisibleCliente, s.Texto
+      FROM dbo.SIL_HD_Seguimiento s
+     WHERE s.IdTicket = @id AND s.Tipo = 'NOTA' AND (s.VisibleCliente = 1 OR s.Autor = 'IA')
+     ORDER BY s.Fecha, s.IdSeguimiento;
+END
+GO
+
+/* 6c. La IA propone categoría y prioridad (solo mientras nadie lo atiende) */
+CREATE OR ALTER PROCEDURE dbo.SIL_HD_spPortal_Clasificar
+    @Folio       VARCHAR(15),
+    @IdCategoria INT,
+    @IdPrioridad TINYINT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE t SET
+        IdCategoria = CASE WHEN EXISTS (SELECT 1 FROM dbo.SIL_HD_Categorias c WHERE c.IdCategoria = @IdCategoria AND c.Activo = 1) THEN @IdCategoria ELSE t.IdCategoria END,
+        IdPrioridad = CASE WHEN EXISTS (SELECT 1 FROM dbo.SIL_HD_Prioridades p WHERE p.IdPrioridad = @IdPrioridad) THEN @IdPrioridad ELSE t.IdPrioridad END,
+        IdTecnicoModifico = NULL
+      FROM dbo.SIL_HD_Tickets t
+     WHERE t.Folio = @Folio AND t.IdTecnico IS NULL;
+END
+GO
+
 /* 7. Permisos */
 GRANT EXECUTE ON dbo.SIL_HD_spPortal_TicketDetalle  TO SIL_HD_PortalApi;
 GRANT EXECUTE ON dbo.SIL_HD_spPortal_Aviso          TO SIL_HD_PortalApi;
@@ -132,6 +183,8 @@ GRANT EXECUTE ON dbo.SIL_HD_spTelegram_Tomar        TO SIL_HD_PortalApi;
 GRANT EXECUTE ON dbo.SIL_HD_spTelegram_Responder    TO SIL_HD_PortalApi;
 GRANT EXECUTE ON dbo.SIL_HD_spTelegram_Cerrar       TO SIL_HD_PortalApi;
 GRANT EXECUTE ON dbo.SIL_HD_spTelegram_Pendientes   TO SIL_HD_PortalApi;
+GRANT EXECUTE ON dbo.SIL_HD_spPortal_Conversacion   TO SIL_HD_PortalApi;
+GRANT EXECUTE ON dbo.SIL_HD_spPortal_Clasificar     TO SIL_HD_PortalApi;
 PRINT 'Permisos del rol SIL_HD_PortalApi aplicados (013)';
 GO
 PRINT '=== Script 013 SIL Help Desk aplicado correctamente ===';

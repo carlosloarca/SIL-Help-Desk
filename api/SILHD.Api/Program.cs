@@ -56,6 +56,7 @@ if (llave.Length < 32)
 builder.Services.AddSingleton(new Db(cadena));
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<SILHD.Api.Telegram>();
+builder.Services.AddSingleton<Silvia>();
 
 var app = builder.Build();
 var log = app.Logger;
@@ -142,15 +143,20 @@ portal.MapPost("/estado", async (SolicitudCorreo s, Db db) =>
 });
 
 // Alta de ticket
-portal.MapPost("/tickets/crear", async (SolicitudTicket s, Db db, SILHD.Api.Telegram tg) =>
+portal.MapPost("/tickets/crear", async (SolicitudTicket s, Db db, SILHD.Api.Telegram tg, Silvia silvia) =>
 {
     var correo = Validar.Correo(s.Correo);
     var titulo = Validar.Texto(s.Titulo, "titulo", 150);
     var descripcion = Validar.Texto(s.Descripcion, "descripcion", 8000);
     var (idTicket, folio) = await db.TicketCrearAsync(correo, titulo, descripcion, s.IdCategoria, s.IdPrioridad);
     await db.BitacoraAsync(correo, "TICKET_CREAR", "OK", null, folio);
-    _ = Task.Run(() => tg.AvisarTicketAsync(folio, "🆕 Nuevo ticket del portal"));
-    return Results.Ok(new { idTicket, folio });
+    // Carlos se entera de todo ticket nuevo; SILvia contesta en segundo plano y el portal consulta /tickets/detalle
+    _ = Task.Run(async () =>
+    {
+        await tg.AvisarTicketAsync(folio, silvia.Activa ? "🆕 Nuevo ticket del portal (lo atiende SILvia)" : "🆕 Nuevo ticket del portal");
+        await silvia.TurnoAsync(correo, folio, tg);
+    });
+    return Results.Ok(new { idTicket, folio, silvia = silvia.Activa });
 });
 
 // Tickets del cliente
@@ -162,23 +168,28 @@ portal.MapPost("/tickets", async (SolicitudCorreo s, Db db) =>
 });
 
 // Detalle de un ticket (solo seguimiento visible al cliente)
-portal.MapPost("/tickets/detalle", async (SolicitudFolio s, Db db) =>
+portal.MapPost("/tickets/detalle", async (SolicitudFolio s, Db db, Silvia silvia) =>
 {
     var correo = Validar.Correo(s.Correo);
     var folio = Validar.Folio(s.Folio);
     var r = await db.SpAsync("SIL_HD_spPortal_TicketDetalle", ("@Correo", correo), ("@Folio", folio));
-    return Results.Ok(new { ticket = r[0].FirstOrDefault(), seguimiento = r.Count > 1 ? r[1] : new() });
+    return Results.Ok(new { ticket = r[0].FirstOrDefault(), seguimiento = r.Count > 1 ? r[1] : new(), silviaEscribiendo = silvia.Escribiendo(folio) });
 });
 
 // Mensaje del cliente en un ticket
-portal.MapPost("/tickets/mensaje", async (SolicitudMensaje s, Db db, SILHD.Api.Telegram tg) =>
+portal.MapPost("/tickets/mensaje", async (SolicitudMensaje s, Db db, SILHD.Api.Telegram tg, Silvia silvia) =>
 {
     var correo = Validar.Correo(s.Correo);
     var folio = Validar.Folio(s.Folio);
     var texto = Validar.Texto(s.Texto, "texto", 8000);
     await db.SpAsync("SIL_HD_spPortal_Mensaje", ("@Correo", correo), ("@Folio", folio), ("@Autor", "CLIENTE"), ("@Texto", texto));
     await db.BitacoraAsync(correo, "MENSAJE", "OK", null, folio);
-    _ = Task.Run(() => tg.AvisarTicketAsync(folio, "💬 El cliente escribió:\n" + (texto.Length > 600 ? texto[..600] + "…" : texto)));
+    // Si SILvia lleva el ticket, contesta ella (y avisa a Carlos solo si escala); si ya lo tiene una persona, avisa a Carlos
+    _ = Task.Run(async () =>
+    {
+        if (!await silvia.TurnoAsync(correo, folio, tg))
+            await tg.AvisarTicketAsync(folio, "💬 El cliente escribió:\n" + (texto.Length > 600 ? texto[..600] + "…" : texto));
+    });
     return Results.Ok(new { ok = true });
 });
 
