@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace SILHD.Api;
@@ -19,6 +20,9 @@ public sealed partial class Telegram
     private readonly string _token;
     private readonly long _chatCarlos;
     private readonly byte[] _secreto;
+
+    // Telegram rechaza campos en null (p. ej. "reply_markup": null) con 400: no se mandan.
+    private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     public bool Activo => _token.Length > 0 && _chatCarlos != 0;
     public string Secreto { get; }
@@ -50,7 +54,7 @@ public sealed partial class Telegram
         if (_token.Length == 0) return null;
         try
         {
-            var r = await _http.PostAsJsonAsync($"https://api.telegram.org/bot{_token}/{metodo}", cuerpo);
+            var r = await _http.PostAsJsonAsync($"https://api.telegram.org/bot{_token}/{metodo}", cuerpo, Json);
             var json = await r.Content.ReadFromJsonAsync<JsonElement>();
             if (!r.IsSuccessStatusCode)
                 _log.LogWarning("Telegram {Metodo} respondió {Codigo}", metodo, (int)r.StatusCode);
