@@ -86,7 +86,7 @@ public sealed partial class Telegram
             url = UrlWebhook,
             secret_token = Secreto,
             allowed_updates = new[] { "message", "callback_query" },
-            drop_pending_updates = true
+            drop_pending_updates = false
         });
         _log.LogInformation("Webhook de Telegram registrado");
     }
