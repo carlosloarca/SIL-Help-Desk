@@ -255,15 +255,19 @@ Namespace HelpDesk
                                         Dim horas = Convert.ToDecimal(m("Horas"))
                                         Dim esRecarga = Txt(m, "Tipo") = "RECARGA"
                                         Dim desc = Txt(m, "Descripcion")
-                                        tb.Cell().Background(bg).Padding(4).Text(Convert.ToDateTime(m("Fecha")).ToString("dd/MM/yyyy"))
-                                        tb.Cell().Background(bg).Padding(4).Text(Txt(m, "Referencia")).FontColor(AZUL_MED)
-                                        tb.Cell().Background(bg).Padding(4).Column(
-                                          Sub(c)
-                                              c.Item().Text(Txt(m, "Concepto")).Bold().FontColor(If(esRecarga, VERDE, AZUL_OSC))
-                                              If desc.Length > 0 Then c.Item().Text(desc).FontSize(8.5F)
+                                        ' La fila completa en una sola celda con ShowEntire: no se parte entre hojas
+                                        tb.Cell().ColumnSpan(5).ShowEntire().Background(bg).Row(
+                                          Sub(fila)
+                                              fila.ConstantItem(62).Padding(4).Text(Convert.ToDateTime(m("Fecha")).ToString("dd/MM/yyyy"))
+                                              fila.ConstantItem(78).Padding(4).Text(Txt(m, "Referencia")).FontColor(AZUL_MED)
+                                              fila.RelativeItem().Padding(4).Column(
+                                                Sub(c)
+                                                    c.Item().Text(Txt(m, "Concepto")).Bold().FontColor(If(esRecarga, VERDE, AZUL_OSC))
+                                                    If desc.Length > 0 Then c.Item().Text(desc).FontSize(8.5F)
+                                                End Sub)
+                                              fila.ConstantItem(58).Padding(4).AlignRight().Text(If(esRecarga, "+", "") & FmtH(horas)).FontColor(If(esRecarga, VERDE, "#2C3E50"))
+                                              fila.ConstantItem(58).Padding(4).AlignRight().Text(FmtH(Convert.ToDecimal(m("Saldo")))).Bold()
                                           End Sub)
-                                        tb.Cell().Background(bg).Padding(4).AlignRight().Text(If(esRecarga, "+", "") & FmtH(horas)).FontColor(If(esRecarga, VERDE, "#2C3E50"))
-                                        tb.Cell().Background(bg).Padding(4).AlignRight().Text(FmtH(Convert.ToDecimal(m("Saldo")))).Bold()
                                     Next
                                 End Sub)
                               col.Item().Text("El tiempo mostrado es el aplicado a su póliza; las atenciones de cortesía no descuentan horas.").FontSize(8).FontColor(GRIS)
