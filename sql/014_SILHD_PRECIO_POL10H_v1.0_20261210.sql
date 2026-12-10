@@ -4,8 +4,8 @@
    Base    : SILHD_DEV y MyBusiness2024 (requiere los artículos del 004)
 
    Pone en la ficha del artículo de MyBusiness el precio de la póliza de
-   10 horas (decidido por Carlos el 2026-12-09):
-     POL10H  ->  PRECIO1 = 8,500.00 MXN SIN IVA  (con IVA 16% = 9,860.00)
+   10 horas (decidido por Carlos el 2026-12-09; corregido a 8,000 el 2026-12-10):
+     POL10H  ->  PRECIO1 = 8,000.00 MXN SIN IVA  (con IVA 16% = 9,280.00)
    Igual que el 009 (POL20H): PRECIO1 sin impuesto, IMPUESTO 'IVA'.
 
    Qué hace (idempotente; solo datos, sin cambiar esquema):
@@ -40,15 +40,15 @@ GO
 BEGIN TRANSACTION;
 
 UPDATE dbo.prods
-   SET PRECIO1 = 8500.0,
+   SET PRECIO1 = 8000.0,
        IMPUESTO = N'IVA'
  WHERE ARTICULO = 'POL10H'
-   AND (ISNULL(PRECIO1, 0) <> 8500.0 OR ISNULL(IMPUESTO, N'') <> N'IVA');
+   AND (ISNULL(PRECIO1, 0) <> 8000.0 OR ISNULL(IMPUESTO, N'') <> N'IVA');
 
 IF @@ROWCOUNT = 1
-    PRINT 'POL10H: PRECIO1 = 8,500.00 sin IVA (9,860.00 con IVA)';
+    PRINT 'POL10H: PRECIO1 = 8,000.00 sin IVA (9,280.00 con IVA)';
 ELSE
-    PRINT 'POL10H ya tenía el precio 8,500.00 e IVA (sin cambios).';
+    PRINT 'POL10H ya tenía el precio 8,000.00 e IVA (sin cambios).';
 
 COMMIT TRANSACTION;
 GO
