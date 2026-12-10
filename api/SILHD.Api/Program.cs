@@ -54,6 +54,8 @@ if (llave.Length < 32)
     throw new InvalidOperationException("Portal:ApiKey falta o tiene menos de 32 caracteres (appsettings.Local.json)");
 
 builder.Services.AddSingleton(new Db(cadena));
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<SILHD.Api.Telegram>();
 
 var app = builder.Build();
 var log = app.Logger;
@@ -64,7 +66,9 @@ app.UseRateLimiter();
 var llaveBytes = Encoding.UTF8.GetBytes(llave);
 app.Use(async (ctx, next) =>
 {
-    if (ctx.Request.Path.Equals("/salud", StringComparison.OrdinalIgnoreCase))
+    // /salud es pública; /telegram/webhook se valida con su propio secreto (encabezado de Telegram)
+    if (ctx.Request.Path.Equals("/salud", StringComparison.OrdinalIgnoreCase) ||
+        ctx.Request.Path.Equals("/telegram/webhook", StringComparison.OrdinalIgnoreCase))
     {
         await next();
         return;
@@ -138,13 +142,14 @@ portal.MapPost("/estado", async (SolicitudCorreo s, Db db) =>
 });
 
 // Alta de ticket
-portal.MapPost("/tickets/crear", async (SolicitudTicket s, Db db) =>
+portal.MapPost("/tickets/crear", async (SolicitudTicket s, Db db, SILHD.Api.Telegram tg) =>
 {
     var correo = Validar.Correo(s.Correo);
     var titulo = Validar.Texto(s.Titulo, "titulo", 150);
     var descripcion = Validar.Texto(s.Descripcion, "descripcion", 8000);
     var (idTicket, folio) = await db.TicketCrearAsync(correo, titulo, descripcion, s.IdCategoria, s.IdPrioridad);
     await db.BitacoraAsync(correo, "TICKET_CREAR", "OK", null, folio);
+    _ = Task.Run(() => tg.AvisarTicketAsync(folio, "🆕 Nuevo ticket del portal"));
     return Results.Ok(new { idTicket, folio });
 });
 
@@ -166,13 +171,14 @@ portal.MapPost("/tickets/detalle", async (SolicitudFolio s, Db db) =>
 });
 
 // Mensaje del cliente en un ticket
-portal.MapPost("/tickets/mensaje", async (SolicitudMensaje s, Db db) =>
+portal.MapPost("/tickets/mensaje", async (SolicitudMensaje s, Db db, SILHD.Api.Telegram tg) =>
 {
     var correo = Validar.Correo(s.Correo);
     var folio = Validar.Folio(s.Folio);
     var texto = Validar.Texto(s.Texto, "texto", 8000);
     await db.SpAsync("SIL_HD_spPortal_Mensaje", ("@Correo", correo), ("@Folio", folio), ("@Autor", "CLIENTE"), ("@Texto", texto));
     await db.BitacoraAsync(correo, "MENSAJE", "OK", null, folio);
+    _ = Task.Run(() => tg.AvisarTicketAsync(folio, "💬 El cliente escribió:\n" + (texto.Length > 600 ? texto[..600] + "…" : texto)));
     return Results.Ok(new { ok = true });
 });
 
@@ -185,6 +191,20 @@ portal.MapPost("/tickets/resuelto", async (SolicitudFolio s, Db db) =>
     await db.BitacoraAsync(correo, "RESUELTO_IA", "OK", null, folio);
     return Results.Ok(new { ok = true });
 });
+
+// Webhook del bot SILvia: solo con el secreto que Telegram manda en su encabezado
+app.MapPost("/telegram/webhook", async (HttpRequest req, SILHD.Api.Telegram tg) =>
+{
+    if (!tg.SecretoValido(req.Headers["X-Telegram-Bot-Api-Secret-Token"]))
+        return Results.Unauthorized();
+    var upd = await req.ReadFromJsonAsync<JsonElement>();
+    try { await tg.ProcesarAsync(upd); }
+    catch (Exception ex) { log.LogWarning("Webhook de Telegram: {Error}", ex.Message); }
+    return Results.Ok();   // siempre 200 para que Telegram no reintente
+}).RequireRateLimiting("portal");
+
+app.Lifetime.ApplicationStarted.Register(() =>
+    _ = Task.Run(() => app.Services.GetRequiredService<SILHD.Api.Telegram>().RegistrarWebhookAsync()));
 
 app.Run();
 

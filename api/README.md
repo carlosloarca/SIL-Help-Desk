@@ -23,6 +23,12 @@ Requiere el script `sql/012_SILHD_PORTAL_API_*.sql` (y 001-004) en la base.
 | `/portal/tickets/mensaje` | `{ correo, folio, texto }` | mensaje del cliente |
 | `/portal/tickets/resuelto` | `{ correo, folio }` | descuenta `MinutosMinimoIA` y cierra |
 
+| `POST /telegram/webhook` | actualización de Telegram | solo con `X-Telegram-Bot-Api-Secret-Token` válido |
+
+Bot **SILvia** (@SILviaSoporteBot): avisa a Carlos de tickets nuevos y mensajes del cliente con botones
+*Tomar* y *Cerrar*; si Carlos responde a un aviso, su texto llega al cliente como nota visible; `/pendientes`
+lista los abiertos. Solo acepta acciones del chat `Telegram:ChatIdCarlos`. Requiere `sql/013`.
+
 Errores: 400 dato inválido · 401 sin llave · 403 sin acceso o sin póliza vigente · 404 ticket · 409 sin horas · 429 límite.
 
 ## Instalación en la PC
